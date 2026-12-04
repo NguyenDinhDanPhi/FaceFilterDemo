@@ -326,13 +326,6 @@
 		};
 /* End XCBuildConfiguration section */
 
-/* Begin XCLocalSwiftPackageReference section */
-		D0A1B2C3D4E5F60000000001 /* XCLocalSwiftPackageReference "../../FaceFilterKit" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../../FaceFilterKit;
-		};
-/* End XCLocalSwiftPackageReference section */
-
 /* Begin XCConfigurationList section */
 		D091E8B130C2744600533EF2 /* Build configuration list for PBXProject "FaceFilterKitDemo" */ = {
 			isa = XCConfigurationList;
@@ -353,6 +346,13 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		D0A1B2C3D4E5F60000000001 /* XCLocalSwiftPackageReference "../../FaceFilterKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../../FaceFilterKit;
+		};
+/* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
 		D0A1B2C3D4E5F60000000002 /* FaceFilterKit */ = {
