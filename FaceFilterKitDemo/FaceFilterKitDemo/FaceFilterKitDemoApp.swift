@@ -24,12 +24,24 @@ struct DemoRootView: View {
         ProcessInfo.processInfo.arguments.contains("-still")
     }
 
+    private var startsInCamera: Bool {
+        ProcessInfo.processInfo.arguments.contains("-camera")
+    }
+
+    private var startsInUIKitCamera: Bool {
+        ProcessInfo.processInfo.arguments.contains("-uikit-camera")
+    }
+
     var body: some View {
         NavigationView {
             if startsInPlayground {
                 PlacementPlaygroundView()
             } else if startsInStillImage {
                 StillImageView()
+            } else if startsInCamera {
+                CameraScreen()
+            } else if startsInUIKitCamera {
+                UIKitCameraScreen()
             } else {
                 ScreenListView()
             }

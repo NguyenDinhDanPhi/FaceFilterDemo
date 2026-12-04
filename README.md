@@ -46,6 +46,11 @@ Xcode tự resolve local package khi mở project. App đã khai báo
   `VisionFaceTrackingProvider.detect(in:)`, vẽ landmark, anchor, bounding box và
   roll/yaw/pitch. Bật kính/râu để vẽ bằng `CoreImageFilterRenderer`; nút lưu gửi
   ảnh đã vẽ vào Photos.
+- **Camera – SwiftUI**: `FaceFilterCameraView`, đổi camera, bật kính/râu/mũ/tai
+  thỏ, công tắc 1/nhiều mặt, chụp ảnh, quay video, xem lại và lưu vào Photos.
+  HUD hiện face count, fps và ms của tracking/smoothing/filter/render.
+- **Camera – UIKit**: preview và điều khiển viết bằng UIKit qua
+  `makePreviewView()`.
 
 Chạy thẳng một màn để test tự động:
 
@@ -53,11 +58,40 @@ Chạy thẳng một màn để test tự động:
 xcrun simctl launch booted com.phi.FaceFilterKitDemo -playground
 xcrun simctl launch booted com.phi.FaceFilterKitDemo -still
 xcrun simctl launch booted com.phi.FaceFilterKitDemo -still -filters
+xcrun simctl launch booted com.phi.FaceFilterKitDemo -camera
+xcrun simctl launch booted com.phi.FaceFilterKitDemo -uikit-camera
 ```
 
-Các màn camera, custom filter và debug sẽ được thêm sau.
+Camera cần **máy thật**; simulator không có camera nên hai màn này báo lỗi và
+hiện hướng dẫn. App đã khai báo `NSCameraUsageDescription` và
+`NSPhotoLibraryAddUsageDescription`; video/ảnh lưu qua nút "Lưu".
 
-App đã khai báo `NSPhotoLibraryAddUsageDescription` cho nút lưu ảnh.
+Custom filter nằm trong `CustomFilters.swift`: `HatFilter` viết bằng protocol và
+`BunnyEarsFilter` đọc JSON trong `Filters/`.
+
+## Đo hiệu năng
+
+HUD camera đọc `FaceFilterSession.pipelineMetrics` sau mỗi frame. Đo ngày
+2026-12-04 trên **iPhone 11 (iPhone12,1), iOS 26.6.2**, build Debug, camera trước
+1280×720 @ 30 fps, thời lượng video 34 giây:
+
+| Thiết bị | Kịch bản | FPS | T | S | F | R |
+|---|---|---|---|---|---|---|
+| iPhone 11 | 1 mặt, 1–3 filter | 30–33 (TB 30,7) | 0,0* | 0,3–1,2 ms | 0,0–0,2 ms | 4,1–9,4 ms (TB 6,6) |
+| iPhone 11 | 2 mặt, 3 filter | 30–32 (TB 30,7) | 0,0* | 0,4–1,1 ms | 0,1–0,3 ms | 6,6–10,2 ms (TB 8,6) |
+
+- FPS là số frame xử lý được trong cửa sổ 1 giây của HUD; camera đặt 30 fps nên
+  dao động 30–33 là bình thường.
+- `T` = 0,0 vì HUD chỉ đo `submit` + `latestResult` trên pipeline queue, **không
+  phải thời gian Vision detect**. Muốn đo Vision thật, dùng signpost
+  `VisionDetect` trong Instruments.
+- `S/F/R` là smoothing/filter/render của frame gần nhất.
+- Có một outlier `R = 49,8 ms` lúc HUD nhảy lên 4 mặt (transition), không tính
+  vào bảng.
+- Build Debug; Release có thể nhanh hơn. **Chưa có số đo 60 fps**; iPhone 11 mới
+  chạy camera 30 fps. Danh sách máy 60 fps (C7) vẫn để trống, cần build Release
+  với `frameRate: 60` và đo lại trên máy thật.
+- Simulator không có camera nên **không dùng số đo simulator để chốt C7**.
 
 ## Ảnh mẫu
 

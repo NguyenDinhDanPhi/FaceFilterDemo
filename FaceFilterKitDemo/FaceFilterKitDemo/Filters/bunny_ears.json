@@ -1,0 +1,7 @@
+{
+  "id": "demo.bunny-ears",
+  "displayName": "Tai thỏ",
+  "asset": { "bundle": "main", "name": "bunny_ears" },
+  "placement": { "preset": "aboveHead", "width": 3.0, "offset": { "dy": 1.0 } },
+  "aspectRatio": 1.5
+}

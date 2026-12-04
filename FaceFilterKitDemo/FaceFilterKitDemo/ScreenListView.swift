@@ -34,8 +34,32 @@ struct ScreenListView: View {
                 }
             } header: {
                 Text("Vision")
+            }
+
+            Section {
+                NavigationLink(destination: CameraScreen()) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Camera – SwiftUI")
+                        Text("Live preview, filter, chụp ảnh và quay video")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                    .padding(.vertical, 2)
+                }
+
+                NavigationLink(destination: UIKitCameraScreen()) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Camera – UIKit")
+                        Text("Preview và điều khiển viết bằng UIKit")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                    .padding(.vertical, 2)
+                }
+            } header: {
+                Text("Camera")
             } footer: {
-                Text("Các màn camera, custom filter và debug sẽ được thêm sau.")
+                Text("Camera cần máy thật; trên simulator sẽ báo không có camera.")
                     .font(.footnote)
             }
         }
