@@ -3,6 +3,8 @@
 //  FaceFilterKitDemo
 //
 
+import CoreImage
+import CoreVideo
 import Foundation
 import PhotosUI
 import SwiftUI
@@ -19,7 +21,14 @@ struct StillImageView: View {
     @State private var showsRegions = true
     @State private var analysisSize: CGSize = .zero
     @State private var isPrecomputed = false
+    @State private var showsGlasses = false
+    @State private var showsMustache = false
+    @State private var filteredImage: UIImage?
+    @State private var filterErrorMessage: String?
+    @State private var saveMessage: String?
+    @State private var renderer = CoreImageFilterRenderer()
 
+    private static let ciContext = CIContext()
     private let provider = VisionFaceTrackingProvider()
 
     var body: some View {
@@ -43,9 +52,19 @@ struct StillImageView: View {
             )
         }
         .onAppear {
+            if ProcessInfo.processInfo.arguments.contains("-filters") {
+                showsGlasses = true
+                showsMustache = true
+            }
             if image == nil {
                 loadSample(named: "sample_face_frontal")
             }
+        }
+        .onChange(of: showsGlasses) { _ in
+            renderFiltered()
+        }
+        .onChange(of: showsMustache) { _ in
+            renderFiltered()
         }
     }
 
@@ -56,8 +75,8 @@ struct StillImageView: View {
             RoundedRectangle(cornerRadius: 16)
                 .fill(Color.black.opacity(0.9))
 
-            if let image {
-                Image(uiImage: image)
+            if let displayImage = filteredImage ?? image {
+                Image(uiImage: displayImage)
                     .resizable()
                     .scaledToFit()
 
@@ -175,6 +194,28 @@ struct StillImageView: View {
             .buttonStyle(.bordered)
 
             Toggle("Vẽ vùng landmark", isOn: $showsRegions)
+
+            Divider()
+
+            Text("Filter")
+                .font(.headline)
+
+            Toggle("Kính", isOn: $showsGlasses)
+            Toggle("Râu", isOn: $showsMustache)
+
+            if let filterErrorMessage {
+                Text(filterErrorMessage)
+                    .font(.footnote)
+                    .foregroundColor(.red)
+            }
+
+            Button {
+                saveImage()
+            } label: {
+                Label("Lưu ảnh đã vẽ", systemImage: "square.and.arrow.down")
+            }
+            .buttonStyle(.bordered)
+            .disabled(filteredImage == nil)
         }
     }
 
@@ -189,6 +230,10 @@ struct StillImageView: View {
                 Text(errorMessage)
                     .font(.footnote)
                     .foregroundColor(.red)
+            } else if let saveMessage {
+                Text(saveMessage)
+                    .font(.footnote)
+                    .foregroundColor(.green)
             } else if isDetecting {
                 Text("Đang detect…")
                     .font(.footnote)
@@ -225,6 +270,9 @@ struct StillImageView: View {
 
         self.image = image
         errorMessage = nil
+        filterErrorMessage = nil
+        saveMessage = nil
+        filteredImage = nil
         faces = []
         isPrecomputed = false
 
@@ -238,6 +286,9 @@ struct StillImageView: View {
     private func loadPicked(_ image: UIImage) {
         self.image = image
         errorMessage = nil
+        filterErrorMessage = nil
+        saveMessage = nil
+        filteredImage = nil
         faces = []
         isPrecomputed = false
         detect(image, sampleName: nil)
@@ -256,6 +307,7 @@ struct StillImageView: View {
                 let detected = try await provider.detect(in: cgImage)
                 self.faces = detected
                 self.isDetecting = false
+                self.renderFiltered()
             } catch {
                 if let sampleName, self.applyPrecomputed(named: sampleName) {
                     return
@@ -278,7 +330,92 @@ struct StillImageView: View {
         isDetecting = false
         isPrecomputed = true
         errorMessage = nil
+        renderFiltered()
         return true
+    }
+
+    // MARK: - Filter rendering
+
+    private func renderFiltered() {
+        filterErrorMessage = nil
+        filteredImage = nil
+        saveMessage = nil
+
+        guard showsGlasses || showsMustache else { return }
+        guard let image, !faces.isEmpty, analysisSize.width > 0, analysisSize.height > 0 else { return }
+        guard let cgImage = preparedCGImage(from: image) else {
+            filterErrorMessage = "Không đọc được ảnh để vẽ filter."
+            return
+        }
+
+        let frameSize = CGSize(width: cgImage.width, height: cgImage.height)
+        let context = FilterContext(frameSize: frameSize, faces: faces)
+        var layers: [FilterLayer] = []
+
+        if showsGlasses {
+            let filter = GlassesFilter()
+            for face in faces {
+                layers.append(contentsOf: filter.layers(for: face, in: context))
+            }
+        }
+        if showsMustache {
+            let filter = MustacheFilter()
+            for face in faces {
+                layers.append(contentsOf: filter.layers(for: face, in: context))
+            }
+        }
+        guard !layers.isEmpty else { return }
+
+        guard let buffer = makePixelBuffer(from: cgImage) else {
+            filterErrorMessage = "Không tạo được pixel buffer."
+            return
+        }
+
+        do {
+            let output = try renderer.render(layers, onto: VideoFrame(pixelBuffer: buffer, timestamp: .zero))
+            let ciImage = CIImage(cvPixelBuffer: output.pixelBuffer)
+            let rect = CGRect(origin: .zero, size: frameSize)
+            guard let rendered = Self.ciContext.createCGImage(ciImage, from: rect) else {
+                filterErrorMessage = "Không tạo được ảnh đã vẽ."
+                return
+            }
+            filteredImage = UIImage(cgImage: rendered)
+        } catch {
+            filterErrorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+        }
+    }
+
+    private func makePixelBuffer(from image: CGImage) -> CVPixelBuffer? {
+        let width = image.width
+        let height = image.height
+        var buffer: CVPixelBuffer?
+        let attributes: [CFString: Any] = [
+            kCVPixelBufferCGImageCompatibilityKey: true,
+            kCVPixelBufferCGBitmapContextCompatibilityKey: true,
+            kCVPixelBufferIOSurfacePropertiesKey: [:] as CFDictionary,
+        ]
+        guard CVPixelBufferCreate(kCFAllocatorDefault,
+                                  width,
+                                  height,
+                                  kCVPixelFormatType_32BGRA,
+                                  attributes as CFDictionary,
+                                  &buffer) == kCVReturnSuccess,
+              let buffer else {
+            return nil
+        }
+
+        let ciImage = CIImage(cgImage: image)
+        Self.ciContext.render(ciImage,
+                              to: buffer,
+                              bounds: ciImage.extent,
+                              colorSpace: CGColorSpaceCreateDeviceRGB())
+        return buffer
+    }
+
+    private func saveImage() {
+        guard let imageToSave = filteredImage ?? image else { return }
+        UIImageWriteToSavedPhotosAlbum(imageToSave, nil, nil, nil)
+        saveMessage = "Đã gửi ảnh vào Photos."
     }
 
     /// Chuẩn hoá orientation và giới hạn cạnh dài để detect ảnh lớn nhanh hơn.

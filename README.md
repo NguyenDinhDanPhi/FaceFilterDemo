@@ -44,16 +44,20 @@ Xcode tự resolve local package khi mở project. App đã khai báo
   `roll`, `width`, `offset`, `pivot`, `.cheeks` (2 khung đối xứng).
 - **Ảnh tĩnh – landmark**: chọn ảnh từ thư viện hoặc dùng ảnh mẫu, detect bằng
   `VisionFaceTrackingProvider.detect(in:)`, vẽ landmark, anchor, bounding box và
-  roll/yaw/pitch.
+  roll/yaw/pitch. Bật kính/râu để vẽ bằng `CoreImageFilterRenderer`; nút lưu gửi
+  ảnh đã vẽ vào Photos.
 
 Chạy thẳng một màn để test tự động:
 
 ```bash
 xcrun simctl launch booted com.phi.FaceFilterKitDemo -playground
 xcrun simctl launch booted com.phi.FaceFilterKitDemo -still
+xcrun simctl launch booted com.phi.FaceFilterKitDemo -still -filters
 ```
 
 Các màn camera, custom filter và debug sẽ được thêm sau.
+
+App đã khai báo `NSPhotoLibraryAddUsageDescription` cho nút lưu ảnh.
 
 ## Ảnh mẫu
 
