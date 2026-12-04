@@ -1,0 +1,17 @@
+# macOS
+.DS_Store
+
+# Xcode
+DerivedData/
+build/
+*.xcuserstate
+xcuserdata/
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+
+# SwiftPM
+.build/
+.swiftpm/
+
+# Một số máy có global gitignore bỏ qua project.pbxproj; demo cần track file này.
+!FaceFilterKitDemo/FaceFilterKitDemo.xcodeproj/project.pbxproj

@@ -2,8 +2,6 @@
 //  FaceFilterKitDemoApp.swift
 //  FaceFilterKitDemo
 //
-//  Created by Dan Phi on 4/12/26.
-//
 
 import SwiftUI
 
@@ -11,7 +9,25 @@ import SwiftUI
 struct FaceFilterKitDemoApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            DemoRootView()
         }
+    }
+}
+
+struct DemoRootView: View {
+    /// `-playground` để mở thẳng màn placement khi chạy bằng simctl/automation.
+    private var startsInPlayground: Bool {
+        ProcessInfo.processInfo.arguments.contains("-playground")
+    }
+
+    var body: some View {
+        NavigationView {
+            if startsInPlayground {
+                PlacementPlaygroundView()
+            } else {
+                ScreenListView()
+            }
+        }
+        .navigationViewStyle(StackNavigationViewStyle())
     }
 }

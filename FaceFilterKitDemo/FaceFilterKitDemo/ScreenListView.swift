@@ -1,0 +1,40 @@
+//
+//  ScreenListView.swift
+//  FaceFilterKitDemo
+//
+
+import SwiftUI
+
+struct ScreenListView: View {
+    var body: some View {
+        List {
+            Section {
+                NavigationLink(destination: PlacementPlaygroundView()) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Placement playground")
+                        Text("Mặt giả, landmark, anchor và khung sticker")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                    .padding(.vertical, 2)
+                }
+            } header: {
+                Text("Kiểm tra toán đặt sticker")
+            } footer: {
+                Text("Các màn hình camera, ảnh tĩnh và debug sẽ được thêm sau.")
+                    .font(.footnote)
+            }
+        }
+        .listStyle(.insetGrouped)
+        .navigationTitle("FaceFilterKit Demo")
+    }
+}
+
+struct ScreenListView_Previews: PreviewProvider {
+    static var previews: some View {
+        NavigationView {
+            ScreenListView()
+        }
+        .navigationViewStyle(StackNavigationViewStyle())
+    }
+}
